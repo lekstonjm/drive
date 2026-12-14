@@ -18,7 +18,16 @@ voitures derrière toi). Le circuit fait une boucle autour de Los Angeles :
 
 Pas de chrono : c'est une balade, avec de la circulation. L'heure tourne
 (1 h de jeu = 30 s) : après‑midi, coucher de soleil, nuit étoilée, aube…
-La radio joue une synthwave générée en temps réel.
+L'autoradio a deux stations, générées en temps réel (Web Audio) :
+- **NEON FM 86.4** : synthwave entraînante ;
+- **VAPOR MALL 99.1** : vaporwave ralentie (63 BPM), accords jazzy de piano
+  électrique et nappes très étouffés, bande qui pleure (wow & flutter),
+  réverbération de 7 s, chœurs fantômes qui glissent vers le grave, saxo
+  lointain et craquements de vinyle. Démarrage / arrêt de cassette quand on
+  change de station.
+
+**Touche l'autoradio** sur le tableau de bord (ou `R` au clavier) pour changer
+de station. La station choisie est mémorisée.
 
 ## Contrôles (3C)
 
@@ -35,7 +44,7 @@ portrait et les navigateurs dont les capteurs ont une convention inversée.
 Réglages : inverser la direction / les pédales, sensibilité, régulateur.
 
 **Mode tactile** — glisser à gauche pour tourner, à droite : haut = gaz, bas = frein.
-**Clavier** — ← → / ↑ gaz / ↓ frein / P pause.
+**Clavier** — ← → / ↑ gaz / ↓ frein / R radio / P pause.
 
 ## Lancer
 

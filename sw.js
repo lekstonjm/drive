@@ -1,5 +1,5 @@
 // Service worker : tout est mis en cache pour jouer hors-ligne.
-const CACHE = 'sunset-drive-v1';
+const CACHE = 'sunset-drive-v2';
 const ASSETS = [
   './',
   'index.html',

@@ -146,7 +146,7 @@ export class Input {
   }
 
   // ------------------------------------------------------------ tactile
-  attachTouch(el, getView) {
+  attachTouch(el, isButton) {
     const handle = (e) => {
       if (this.mode !== 'touch') return;
       e.preventDefault();
@@ -154,7 +154,11 @@ export class Input {
       for (const t of e.changedTouches) {
         const x = (t.clientX - rect.left) / rect.width;
         const y = (t.clientY - rect.top) / rect.height;
-        if (e.type === 'touchstart') this.touches.set(t.identifier, { x0: x, x, y });
+        if (e.type === 'touchstart') {
+          // un appui sur un bouton du tableau de bord n'est pas une pédale
+          if (isButton && isButton(t.clientX, t.clientY)) continue;
+          this.touches.set(t.identifier, { x0: x, x, y });
+        }
         else if (e.type === 'touchmove') {
           const o = this.touches.get(t.identifier);
           if (o) { o.x = x; o.y = y; }

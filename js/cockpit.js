@@ -276,14 +276,32 @@ export function renderCockpit(g, S, CK) {
   // radio
   if (!L.radio.hidden) {
     const R = L.radio;
-    drawText(g, S.radio.freq, R.x + 3, R.y + 3, '#2de2e6');
-    drawText(g, S.radio.name, R.x + 3, R.y + 10, '#ff71ce');
-    const bands = S.audio ? S.audio.spectrum(12) : null;
-    for (let i = 0; i < 12; i++) {
-      const v = bands ? bands[i] : 0.15 + 0.1 * Math.sin(S.time * 4 + i);
-      const h = Math.max(1, Math.round(v * 11));
-      g.fillStyle = i < 4 ? '#ff71ce' : i < 8 ? '#b967ff' : '#2de2e6';
-      g.fillRect(R.x + 3 + i * 6, R.y + R.h - 2 - h, 4, h);
+    const tuning = S.radioTune > 0;
+    const vapor = S.radio.prog === 'vapor';
+    if (!S.musicOn) {
+      drawText(g, 'RADIO OFF', R.x + R.w / 2, R.y + 6, '#5a4d70', 1, 0.5);
+      drawText(g, 'TOUCHE ICI', R.x + R.w / 2, R.y + 16, '#3a2f4a', 1, 0.5);
+    } else if (tuning) {
+      drawText(g, '~ TUNING ~', R.x + 3, R.y + 3, '#fff36b');
+      for (let i = 0; i < 30; i++) {
+        g.fillStyle = Math.random() < 0.5 ? '#2de2e6' : '#ff71ce';
+        g.fillRect(R.x + 3 + Math.random() * (R.w - 6), R.y + 11 + Math.random() * (R.h - 13), 1, 1);
+      }
+    } else {
+      drawText(g, S.radio.freq, R.x + 3, R.y + 3, '#2de2e6');
+      // le nom de la station vaporwave flotte doucement
+      const wob = vapor ? Math.round(Math.sin(S.time * 1.3)) : 0;
+      drawText(g, S.radio.name, R.x + 3, R.y + 10 + wob, vapor ? '#b9a3ff' : '#ff71ce');
+      if (vapor) drawText(g, 'ST', R.x + R.w - 10, R.y + 3, '#ff71ce');
+    }
+    if (S.musicOn && !tuning) {
+      const bands = S.audio ? S.audio.spectrum(12) : null;
+      for (let i = 0; i < 12; i++) {
+        const v = bands ? bands[i] : 0.15 + 0.1 * Math.sin(S.time * 4 + i);
+        const h = Math.max(1, Math.round(v * 11));
+        g.fillStyle = i < 4 ? '#ff71ce' : i < 8 ? '#b967ff' : '#2de2e6';
+        g.fillRect(R.x + 3 + i * 6, R.y + R.h - 2 - h, 4, h);
+      }
     }
   }
   // horloge + météo de la ville

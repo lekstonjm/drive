@@ -36,7 +36,7 @@ const S = {
   cameraHeight: 650, bounce: 0,
   skyOffset: 0, time: 0, hour: 18.4, odo: 0,
   kmh: 0, rpm: 1, gear: 1, cityFactor: 0, wheelAngle: 0,
-  radio: STATIONS[0], radioIdx: 0,
+  radio: STATIONS[0], radioIdx: 0, radioTune: 0, musicOn: true,
   state: 'title', shake: 0, zone: null, banner: null, demo: true,
   demoLane: 1,
 };
@@ -45,8 +45,44 @@ const S = {
 const SETTINGS_KEY = 'sunset-drive-settings';
 try { Object.assign(input.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { /* ignore */ }
 let musicOn = input.settings.music !== false;
+S.musicOn = musicOn;
+S.radioIdx = clamp(input.settings.station | 0, 0, STATIONS.length - 1);
+S.radio = STATIONS[S.radioIdx];
+audio.station = S.radioIdx;
 function saveSettings() {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...input.settings, music: musicOn }));
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...input.settings, music: musicOn, station: S.radioIdx }));
+}
+
+// Changer de station (bouton pause, touche R, ou toucher l'autoradio)
+function nextStation() {
+  if (!musicOn) { musicOn = true; S.musicOn = true; audio.setMusic(true); updateMusicBtn(); }
+  S.radioIdx = (S.radioIdx + 1) % STATIONS.length;
+  S.radio = STATIONS[S.radioIdx];
+  S.radioTune = 0.8;
+  audio.setStation(S.radioIdx);
+  saveSettings();
+}
+function updateMusicBtn() {
+  const b = document.getElementById('btnMusic');
+  if (b) b.textContent = musicOn ? 'Radio : ON' : 'Radio : OFF';
+}
+
+// Convertit un point écran en coordonnées du canvas (qui peut être tourné)
+function toCanvas(clientX, clientY) {
+  const r = cv.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const a = (-input.viewAngle() * Math.PI) / 180;
+  const dx = clientX - cx, dy = clientY - cy;
+  const rx = dx * Math.cos(a) - dy * Math.sin(a);
+  const ry = dx * Math.sin(a) + dy * Math.cos(a);
+  const k = cv.width / (parseFloat(cv.style.width) * (input.mode === 'tilt' ? 1.06 : 1));
+  return [S.view.W / 2 + rx * k, S.view.H / 2 + ry * k];
+}
+function onRadio(clientX, clientY) {
+  if (!CK || CK.L.radio.hidden) return false;
+  const [x, y] = toCanvas(clientX, clientY);
+  const R = CK.L.radio;
+  return x >= R.x - 6 && x <= R.x + R.w + 6 && y >= R.y - 6 && y <= R.y + R.h + 6;
 }
 
 // ------------------------------------------------------------------ Vue / redimensionnement
@@ -237,6 +273,7 @@ function update(dt) {
     S.zone = seg.zone;
     if (S.state === 'play') S.banner = { text: ZONE_NAMES[seg.zone], t: 0 };
   }
+  if (S.radioTune > 0) S.radioTune -= dt;
   if (S.banner) { S.banner.t += dt; if (S.banner.t > 4.5) S.banner = null; }
 
   audio.update(sp, S.rpm, gas, offroad);
@@ -392,13 +429,13 @@ $('btnResume').onclick = resume;
 $('btnRecal').onclick = () => { show('pause', false); audio.resume(); S.state = 'calib'; calibLeft = 3; };
 $('btnMusic').onclick = () => {
   musicOn = !musicOn;
+  S.musicOn = musicOn;
   audio.setMusic(musicOn);
-  $('btnMusic').textContent = musicOn ? 'Radio : ON' : 'Radio : OFF';
+  updateMusicBtn();
   saveSettings();
 };
 $('btnStation').onclick = () => {
-  S.radioIdx = (S.radioIdx + 1) % STATIONS.length;
-  S.radio = STATIONS[S.radioIdx];
+  nextStation();
   toast(S.radio.freq + ' · ' + S.radio.name);
 };
 $('btnQuit').onclick = () => {
@@ -427,8 +464,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape' || e.code === 'KeyP') { if (S.state === 'play') pause(); else if (S.state === 'pause') resume(); }
   if (e.code === 'Enter' && S.state === 'title') start('keys');
+  if (e.code === 'KeyR' && S.state === 'play') nextStation();
 });
-input.attachTouch(cv);
+input.attachTouch(cv, (x, y) => S.state === 'play' && onRadio(x, y));
+// toucher l'autoradio change de station (souris, ou doigt hors mode tactile)
+cv.addEventListener('pointerdown', (e) => {
+  if (S.state === 'play' && onRadio(e.clientX, e.clientY)) nextStation();
+});
 document.addEventListener('touchmove', (e) => { if (S.state === 'play') e.preventDefault(); }, { passive: false });
 
 // le mode tactile/inclinaison est mis en avant sur mobile
