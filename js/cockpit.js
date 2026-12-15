@@ -276,8 +276,8 @@ export function renderCockpit(g, S, CK) {
   // radio
   if (!L.radio.hidden) {
     const R = L.radio;
-    const tuning = S.radioTune > 0;
-    const vapor = S.radio.prog === 'vapor';
+    const tuning = S.radioTune > 0 || (S.radio.prog === 'mall' && S.audio && S.audio.ctx && !S.audio.mallBuffer);
+    const vapor = S.radio.prog !== 'synth';
     if (!S.musicOn) {
       drawText(g, 'RADIO OFF', R.x + R.w / 2, R.y + 6, '#5a4d70', 1, 0.5);
       drawText(g, 'TOUCHE ICI', R.x + R.w / 2, R.y + 16, '#3a2f4a', 1, 0.5);

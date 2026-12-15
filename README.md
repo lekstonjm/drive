@@ -18,13 +18,19 @@ voitures derrière toi). Le circuit fait une boucle autour de Los Angeles :
 
 Pas de chrono : c'est une balade, avec de la circulation. L'heure tourne
 (1 h de jeu = 30 s) : après‑midi, coucher de soleil, nuit étoilée, aube…
-L'autoradio a deux stations, générées en temps réel (Web Audio) :
+L'autoradio a trois stations, générées en temps réel (Web Audio) :
 - **NEON FM 86.4** : synthwave entraînante ;
-- **VAPOR MALL 99.1** : vaporwave ralentie (63 BPM), accords jazzy de piano
-  électrique et nappes très étouffés, bande qui pleure (wow & flutter),
-  réverbération de 7 s, chœurs fantômes qui glissent vers le grave, saxo
-  lointain et craquements de vinyle. Démarrage / arrêt de cassette quand on
-  change de station.
+- **DOWNTEMPO 99.1** : downtempo planant à 63 BPM, piano électrique et nappes
+  très étouffés, bande qui pleure, réverbération de 7 s, chœurs fantômes,
+  saxo lointain, craquements de vinyle ;
+- **VAPOR MALL 101.7** : vaporwave groovy façon « future funk », fabriquée
+  comme dans le genre. Le jeu « enregistre » d'abord une boucle de city‑pop
+  80s à 120 BPM (piano électrique FM, nappes en chorus large, basse ronde,
+  bouts de voix, boîte à rythmes 4 temps à réverb gatée), puis la rejoue
+  ralentie comme un vieux sample (112 BPM, un demi‑ton plus bas), avec une
+  compression qui pompe sur chaque temps, des boucles, des bégaiements et des
+  breaks sans batterie. Réglée sur l'analyse d'un morceau de référence
+  (tempo, tonalité, ligne de basse, rythme, équilibre des fréquences).
 
 **Touche l'autoradio** sur le tableau de bord (ou `R` au clavier) pour changer
 de station. La station choisie est mémorisée.
