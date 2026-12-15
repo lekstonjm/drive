@@ -32,13 +32,13 @@ const CHOPS = [[2, 77, 0.4], [3, 77, 0.35], [3.5, 76, 0.3], [6, 77, 0.6], [7.5, 
 // petite mélodie de cloches FM sur les mesures 5-8
 const BELLS = [[16, 74], [16.75, 77], [17.5, 81], [19, 79], [20, 77], [22, 74], [24, 73], [24.75, 77], [25.5, 80], [27, 77], [28, 75], [30, 72]];
 
-function env(g, t, a, d, peak) {
+export function env(g, t, a, d, peak) {
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(peak, t + a);
   g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
 }
 
-function fm(ctx, out, t, f, o) {
+export function fm(ctx, out, t, f, o) {
   const { ratio = 1, index = 2, idxEnd = 0.1, idxTime = 0.5, dur = 1, peak = 0.1, attack = 0.004 } = o;
   const car = ctx.createOscillator();
   car.frequency.value = f;
@@ -58,14 +58,14 @@ function fm(ctx, out, t, f, o) {
   car.stop(t + attack + dur + 0.05); mod.stop(t + attack + dur + 0.05);
 }
 
-function noiseBuf(ctx) {
+export function noiseBuf(ctx) {
   const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   return b;
 }
 
-function noise(ctx, nb, out, t, dur, peak, type, freq, gated = false) {
+export function noise(ctx, nb, out, t, dur, peak, type, freq, gated = false) {
   const s = ctx.createBufferSource();
   s.buffer = nb;
   const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
@@ -107,9 +107,9 @@ function wideChorus(ctx, input, out) {
   }
 }
 
-function newCtx(seconds) {
+export function newCtx(seconds, sr = 22050) {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  return new OAC(2, Math.ceil(22050 * seconds), 22050);
+  return new OAC(2, Math.ceil(sr * seconds), sr);
 }
 
 const T = (beat) => 0.02 + beat * BEAT;
@@ -237,7 +237,7 @@ async function renderDrums() {
   return ctx.startRendering();
 }
 
-function normalize(buf, target) {
+export function normalize(buf, target) {
   let peak = 0;
   for (let c = 0; c < buf.numberOfChannels; c++) {
     const d = buf.getChannelData(c);
@@ -274,3 +274,24 @@ export function mallPart(i) {
   if (i === 0) return PARTS.intro;
   return PARTS[SONG[(i - 1) % SONG.length]];
 }
+
+// Réglages de la station (voir sampler.js)
+export const MALL = {
+  render: renderMallLoop,
+  part: mallPart,
+  beat: BEAT,
+  rate: SLOW_RATE,
+  lp: 3200,
+  q: 0.7,
+  pump: 0.25,
+  pumpStems: ['drums'],
+  verbMusic: 0.3,
+  verbDrums: 0.08,
+  drumsGain: 1.15,
+  drumsLP: 11000,
+  wow: 0.004,
+  flutter: 0.001,
+  tapeStart: true,
+  comp: { threshold: -20, ratio: 4 },
+  makeup: 1.5,
+};

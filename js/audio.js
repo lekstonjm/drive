@@ -1,9 +1,12 @@
-// Audio 100% synthétisé : moteur + autoradio avec trois stations générées en temps réel.
+// Audio 100% synthétisé : moteur + autoradio avec quatre stations générées en temps réel.
 //  - NEON FM 86.4     : synthwave entraînante
 //  - DOWNTEMPO 99.1   : downtempo planant, synthés étouffés, bande qui pleure,
 //                       réverbération immense et craquements de vinyle
-//  - VAPOR MALL 101.7 : vraie vaporwave, sample de muzak 80s ralenti et découpé (vapormall.js)
-import { renderMallLoop, mallPart, BEAT as MALL_BEAT, SLOW_RATE } from './vapormall.js';
+//  - VAPOR MALL 101.7 : vaporwave groovy, sample city-pop 80s ralenti et découpé (vapormall.js)
+//  - FRENCH TOUCH 106.3 : house filtrée à la française (frenchtouch.js)
+import { MALL } from './vapormall.js';
+import { HOUSE } from './frenchtouch.js';
+import { SamplerStation } from './sampler.js';
 
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -11,8 +14,8 @@ export const STATIONS = [
   { freq: 'FM 86.4', name: 'NEON FM', prog: 'synth' },
   { freq: 'FM 99.1', name: 'DOWNTEMPO', prog: 'chill' },
   { freq: 'FM 101.7', name: 'VAPOR MALL', prog: 'mall' },
+  { freq: 'FM 106.3', name: 'FRENCH TOUCH', prog: 'house' },
 ];
-const MALL_LP = 3200;
 
 // ---------------------------------------------------------------- Synthwave
 const SYNTH_BPM = 92;
@@ -97,12 +100,12 @@ export class Audio {
 
     this._buildSynthStation();
     this._buildVaporStation();
-    this._buildMallStation();
+    this.samplers = { mall: new SamplerStation(this, MALL), house: new SamplerStation(this, HOUSE) };
 
     this.prog = STATIONS[this.station].prog;
     this.synthBus.gain.value = this.prog === 'synth' ? 1 : 0;
     this.vaporBus.gain.value = this.prog === 'chill' ? 1 : 0;
-    this.mallBus.gain.value = this.prog === 'mall' ? 1 : 0;
+    for (const [k, st] of Object.entries(this.samplers)) st.bus.gain.value = this.prog === k ? 1 : 0;
     this.step = 0;
     this.nextTime = ctx.currentTime + 0.1;
     this._enter(this.prog, this.nextTime);
@@ -192,100 +195,10 @@ export class Audio {
     crackle.start();
   }
 
-  _buildMallStation() {
-    const ctx = this.ctx;
-    // porte de la station
-    this.mallBus = ctx.createGain();
-    // compresseur de bus : le côté "écrasé" des productions du genre
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -20; comp.ratio.value = 4; comp.attack.value = 0.01; comp.release.value = 0.15; comp.knee.value = 6;
-    const makeup = ctx.createGain(); makeup.gain.value = 1.5;
-    this.mallBus.connect(comp); comp.connect(makeup); makeup.connect(this.music);
-    // piste musique : compression qui pompe -> filtre -> bus (+ un peu de réverb)
-    this.mallPump = ctx.createGain();
-    this.mallLP = ctx.createBiquadFilter();
-    this.mallLP.type = 'lowpass'; this.mallLP.frequency.value = MALL_LP; this.mallLP.Q.value = 0.7;
-    this.mallPump.connect(this.mallLP);
-    this.mallLP.connect(this.mallBus);
-    const sm = ctx.createGain(); sm.gain.value = 0.3;
-    this.mallLP.connect(sm); sm.connect(this.verbSend);
-    // piste batterie
-    this.mallDrums = ctx.createGain(); this.mallDrums.gain.value = 1.15;
-    const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 11000;
-    this.mallDrums.connect(dlp); dlp.connect(this.mallBus);
-    const sd = ctx.createGain(); sd.gain.value = 0.08;
-    dlp.connect(sd); sd.connect(this.verbSend);
-    // vitesse de lecture du "sample" : pleurage + démarrage/arrêt de cassette
-    this.rateSum = ctx.createGain();
-    const wow = ctx.createOscillator(); wow.frequency.value = 0.27;
-    const wg = ctx.createGain(); wg.gain.value = 0.004;
-    const fl = ctx.createOscillator(); fl.frequency.value = 5.7;
-    const fg = ctx.createGain(); fg.gain.value = 0.001;
-    wow.connect(wg); wg.connect(this.rateSum);
-    fl.connect(fg); fg.connect(this.rateSum);
-    wow.start(); fl.start();
-    this.mallTape = ctx.createConstantSource ? ctx.createConstantSource() : null;
-    if (this.mallTape) { this.mallTape.offset.value = 0; this.mallTape.connect(this.rateSum); this.mallTape.start(); }
-    this.mallBuffer = null;
-    this.mallPart = 0;
-    this.mallQueue = [];
-    renderMallLoop().then((b) => { this.mallBuffer = b; }).catch(() => {});
-  }
-
-  _mallSource(buffer, dest, start, beats, t, dur) {
-    const ctx = this.ctx;
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    src.playbackRate.value = SLOW_RATE;
-    this.rateSum.connect(src.playbackRate);
-    src.onended = () => { try { this.rateSum.disconnect(src.playbackRate); } catch (e) { /* déjà fait */ } };
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(1, t + 0.005);
-    g.gain.setValueAtTime(1, t + dur - 0.008);
-    g.gain.linearRampToValueAtTime(0.0001, t + dur);
-    src.connect(g); g.connect(dest);
-    src.start(t, start * MALL_BEAT + 0.02, beats * MALL_BEAT + 0.05);
-    src.stop(t + dur + 0.05);
-  }
-
-  _playMallSeg([start, beats, opt = {}], t) {
-    const dur = (beats * MALL_BEAT) / SLOW_RATE;
-    const beatDur = MALL_BEAT / SLOW_RATE;
-    const drums = opt.drums !== false;
-    this._mallSource(this.mallBuffer.music, this.mallPump, start, beats, t, dur);
-    if (drums) this._mallSource(this.mallBuffer.drums, this.mallDrums, start, beats, t, dur);
-    // compression "sidechain" : la musique se creuse à chaque coup de grosse caisse
-    const p = this.mallPump.gain;
-    p.cancelScheduledValues(t);
-    if (drums) {
-      const first = Math.ceil(start - 1e-6);
-      for (let b = first; b < start + beats - 1e-6; b++) {
-        const tb = t + (b - start) * beatDur;
-        p.setValueAtTime(0.25, tb);
-        p.setTargetAtTime(1, tb + 0.015, 0.085);
-      }
-    } else {
-      p.setTargetAtTime(1, t, 0.05);
-    }
-    // passages étouffés "comme dans la pièce d'à côté"
-    this.mallLP.frequency.setTargetAtTime(opt.lp || MALL_LP, t, 0.15);
-    return dur;
-  }
-
-  // effets d'entrée sur une station (démarrage de cassette)
+  // effets d'entrée sur une station (démarrage de cassette...)
   _enter(prog, t) {
     if (prog === 'chill') this._tapeStart(t);
-    if (prog === 'mall') {
-      this.mallQueue = [];
-      this.mallPart = 0;
-      if (this.mallTape) {
-        const p = this.mallTape.offset;
-        p.cancelScheduledValues(0);
-        p.setValueAtTime(-0.55, t - 0.05);
-        p.linearRampToValueAtTime(0, t + 1.3);
-      }
-    }
+    if (this.samplers[prog]) this.samplers[prog].enter(t);
   }
 
   _makeImpulse(seconds, decay) {
@@ -329,13 +242,9 @@ export class Audio {
       p.setValueAtTime(TAPE_DETUNE, t);
       p.linearRampToValueAtTime(-2400, t + 0.9);
     }
-    if (prev === 'mall' && prog !== 'mall' && this.mallTape) {
-      const p = this.mallTape.offset;
-      p.cancelScheduledValues(t);
-      p.setValueAtTime(0, t);
-      p.linearRampToValueAtTime(-SLOW_RATE + 0.04, t + 0.9);
-    }
-    const buses = { synth: this.synthBus, chill: this.vaporBus, mall: this.mallBus };
+    if (prev !== prog && this.samplers[prev]) this.samplers[prev].leave(t);
+    const buses = { synth: this.synthBus, chill: this.vaporBus };
+    for (const [k, st] of Object.entries(this.samplers)) buses[k] = st.bus;
     for (const [k, bus] of Object.entries(buses)) {
       bus.gain.cancelScheduledValues(t);
       const on = k === prog;
@@ -378,11 +287,11 @@ export class Audio {
     const bpm = this.prog === 'chill' ? VAPOR_BPM : SYNTH_BPM;
     const sixteenth = 60 / bpm / 4;
     if (this.nextTime < ctx.currentTime - 0.5) this.nextTime = ctx.currentTime + 0.05; // après une pause
-    if (this.prog === 'mall') {
+    const st = this.samplers[this.prog];
+    if (st) {
       while (this.nextTime < ctx.currentTime + 0.25) {
-        if (!this.mallBuffer) { this.nextTime = ctx.currentTime + 0.1; return; } // sample pas encore prêt
-        if (!this.mallQueue.length) this.mallQueue = mallPart(this.mallPart++).slice();
-        this.nextTime += this._playMallSeg(this.mallQueue.shift(), this.nextTime);
+        if (!st.ready) { this.nextTime = ctx.currentTime + 0.1; return; } // sample pas encore prêt
+        this.nextTime += st.next(this.nextTime);
       }
       return;
     }

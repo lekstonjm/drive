@@ -18,7 +18,7 @@ voitures derrière toi). Le circuit fait une boucle autour de Los Angeles :
 
 Pas de chrono : c'est une balade, avec de la circulation. L'heure tourne
 (1 h de jeu = 30 s) : après‑midi, coucher de soleil, nuit étoilée, aube…
-L'autoradio a trois stations, générées en temps réel (Web Audio) :
+L'autoradio a quatre stations, générées en temps réel (Web Audio) :
 - **NEON FM 86.4** : synthwave entraînante ;
 - **DOWNTEMPO 99.1** : downtempo planant à 63 BPM, piano électrique et nappes
   très étouffés, bande qui pleure, réverbération de 7 s, chœurs fantômes,
@@ -31,6 +31,16 @@ L'autoradio a trois stations, générées en temps réel (Web Audio) :
   compression qui pompe sur chaque temps, des boucles, des bégaiements et des
   breaks sans batterie. Réglée sur l'analyse d'un morceau de référence
   (tempo, tonalité, ligne de basse, rythme, équilibre des fréquences).
+- **FRENCH TOUCH 106.3** : house filtrée à la française, 123 BPM en fa♯ mineur.
+  Une boucle disco (cordes, accords « stab » à contretemps, guitare funky en
+  doubles croches, basse qui saute d'octave, bouts de voix) pressée en trois
+  pistes (musique, grosse caisse, percussions), rejouée avec la recette du
+  genre : filtre passe‑bas résonant qui s'ouvre et se referme sur 8 à 16
+  mesures, phaser, compression qui pompe sur le kick, charleston ouvert à
+  contretemps, breaks et montées. Également calée sur un morceau de référence.
+
+Les stations « à sample » partagent le même moteur (`js/sampler.js`) ; leurs
+boucles sont pré‑calculées en arrière‑plan au premier passage sur la station.
 
 **Touche l'autoradio** sur le tableau de bord (ou `R` au clavier) pour changer
 de station. La station choisie est mémorisée.

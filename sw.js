@@ -1,5 +1,5 @@
 // Service worker : tout est mis en cache pour jouer hors-ligne.
-const CACHE = 'sunset-drive-v3';
+const CACHE = 'sunset-drive-v4';
 const ASSETS = [
   './',
   'index.html',
@@ -15,6 +15,8 @@ const ASSETS = [
   'js/input.js',
   'js/audio.js',
   'js/vapormall.js',
+  'js/frenchtouch.js',
+  'js/sampler.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',

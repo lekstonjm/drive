@@ -276,8 +276,9 @@ export function renderCockpit(g, S, CK) {
   // radio
   if (!L.radio.hidden) {
     const R = L.radio;
-    const tuning = S.radioTune > 0 || (S.radio.prog === 'mall' && S.audio && S.audio.ctx && !S.audio.mallBuffer);
-    const vapor = S.radio.prog !== 'synth';
+    const sampler = S.audio && S.audio.samplers && S.audio.samplers[S.radio.prog];
+    const tuning = S.radioTune > 0 || (sampler && !sampler.ready);
+    const vapor = S.radio.prog === 'chill' || S.radio.prog === 'mall';
     if (!S.musicOn) {
       drawText(g, 'RADIO OFF', R.x + R.w / 2, R.y + 6, '#5a4d70', 1, 0.5);
       drawText(g, 'TOUCHE ICI', R.x + R.w / 2, R.y + 16, '#3a2f4a', 1, 0.5);
@@ -292,7 +293,7 @@ export function renderCockpit(g, S, CK) {
       // le nom de la station vaporwave flotte doucement
       const wob = vapor ? Math.round(Math.sin(S.time * 1.3)) : 0;
       drawText(g, S.radio.name, R.x + 3, R.y + 10 + wob, vapor ? '#b9a3ff' : '#ff71ce');
-      if (vapor) drawText(g, 'ST', R.x + R.w - 10, R.y + 3, '#ff71ce');
+      if (S.radio.prog !== 'synth') drawText(g, 'ST', R.x + R.w - 10, R.y + 3, '#ff71ce');
     }
     if (S.musicOn && !tuning) {
       const bands = S.audio ? S.audio.spectrum(12) : null;
